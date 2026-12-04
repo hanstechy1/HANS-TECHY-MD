@@ -1,0 +1,19 @@
+const {pick}=require('../lib/utils');
+const games=new Map();
+const key=c=>`${c.sessionId}|${c.from}|${c.sender}`;
+const get=c=>{const g=games.get(key(c));if(g&&g.expires>Date.now())return g;games.delete(key(c));return null;};
+const put=(c,g)=>{if(games.size>=3000)games.delete(games.keys().next().value);games.set(key(c),{...g,expires:Date.now()+1800000});};
+const points=c=>{c.settings.points[c.sender]=(c.settings.points[c.sender]||0)+10;c.save();};
+const board=b=>[0,3,6].map(i=>b.slice(i,i+3).map((v,j)=>v||String(i+j+1)).join(' | ')).join('\n');
+const winner=b=>[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]].map(([a,d,e])=>b[a]&&b[a]===b[d]&&b[a]===b[e]?b[a]:null).find(Boolean);
+const questions=[{q:'What is the capital of Tanzania?',a:'dodoma'},{q:'How many sides does a hexagon have?',a:'6'},{q:'Which planet is known as the Red Planet?',a:'mars'}];
+module.exports={category:'Games',games,commands:[
+ {name:'rps',execute:c=>{const options=['rock','paper','scissors'];const a=c.text.toLowerCase();if(!options.includes(a))throw new Error('Choose rock, paper or scissors.');const b=pick(options);const win=(options.indexOf(a)-options.indexOf(b)+3)%3===1;if(win)points(c);return c.reply(`You: ${a}\nBot: ${b}\n${a===b?'Draw':win?'You win':'Bot wins'}`);}},
+ {name:'slot',execute:c=>{const r=Array.from({length:3},()=>pick(['🍒','🍋','⭐']));const win=new Set(r).size===1;if(win)points(c);return c.reply(r.join(' | ')+`\n${win?'You win!':'Try again.'}`);}},
+ {name:'tictactoe',aliases:['ttt'],execute:c=>{let g=get(c);if(!g||g.type!=='ttt'||c.text==='new'){g={type:'ttt',b:Array(9).fill('')};put(c,g);return c.reply(board(g.b)+'\nChoose a square 1-9.');}const i=Number(c.text)-1;if(!Number.isInteger(i)||i<0||i>8||g.b[i])throw new Error('Choose an empty square 1-9.');g.b[i]='X';if(winner(g.b)){points(c);games.delete(key(c));return c.reply(board(g.b)+'\nYou win!');}const free=g.b.map((v,j)=>v?-1:j).filter(j=>j>=0);if(free.length)g.b[pick(free)]='O';const w=winner(g.b);if(w||!g.b.includes(''))games.delete(key(c));return c.reply(board(g.b)+(w?'\nBot wins':!g.b.includes('')?'\nDraw':'\nYour turn.'));}},
+ {name:'hangman',execute:c=>{let g=get(c);if(!g||g.type!=='hangman'||c.text==='new'){g={type:'hangman',word:pick(['planet','keyboard','tanzania','ocean']),letters:[],left:6};put(c,g);}else {const ch=c.text.toLowerCase();if(!/^[a-z]$/.test(ch)||g.letters.includes(ch))throw new Error('Guess one new letter.');g.letters.push(ch);if(!g.word.includes(ch))g.left--;}const shown=Array.from(g.word).map(ch=>g.letters.includes(ch)?ch:'_').join(' ');const win=!shown.includes('_');if(win||!g.left)games.delete(key(c));if(win)points(c);return c.reply(`${shown}\nAttempts: ${g.left}\nGuessed: ${g.letters.join(', ')}${win?'\nYou win!':!g.left?'\nWord: '+g.word:''}`);}},
+ {name:'numbergame',aliases:['guess'],execute:c=>{let g=get(c);if(!g||g.type!=='number'||c.text==='new'){put(c,{type:'number',n:1+Math.floor(Math.random()*100),left:8});return c.reply('Guess a number from 1 to 100. You have 8 tries.');}const n=Number(c.text);if(!Number.isInteger(n)||n<1||n>100)throw new Error('Use a number from 1 to 100.');g.left--;if(n===g.n){points(c);games.delete(key(c));return c.reply('Correct!');}if(!g.left){games.delete(key(c));return c.reply('Game over. Number: '+g.n);}return c.reply(`${n<g.n?'Higher':'Lower'}; ${g.left} tries left.`);}},
+ {name:'trivia',aliases:['quiz','riddle'],execute:c=>{let g=get(c);if(!g||g.type!=='trivia'||c.text==='new'){const q=pick(questions);put(c,{type:'trivia',...q});return c.reply(q.q);}const win=c.text.toLowerCase().trim()===g.a;games.delete(key(c));if(win)points(c);return c.reply(win?'Correct!':'Answer: '+g.a);}},
+ {name:'endgame',execute:c=>{games.delete(key(c));return c.reply('Game ended.');}},
+ {name:'points',execute:c=>c.reply(`${c.settings.points[c.sender]||0} points`)}
+]};
