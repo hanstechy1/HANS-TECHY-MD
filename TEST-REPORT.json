@@ -1,0 +1,40 @@
+{
+  "automatedTests": {
+    "total": 116,
+    "passed": 116,
+    "failed": 0,
+    "transport": "Mocked WhatsApp transport; real local filesystem, QR, image conversion and ffmpeg tests"
+  },
+  "commands": 466,
+  "categories": 14,
+  "dependencyAudit": {
+    "vulnerabilities": 0
+  },
+  "liveWhatsApp": {
+    "pairingCodeIssued": true,
+    "connectionVerified": false,
+    "sessionRestartVerified": false,
+    "commandReplyVerified": false,
+    "lastObservedOnline": 0,
+    "lastObservedSavedSessions": 0
+  },
+  "liveServices": {
+    "publicHTTPS": "passed",
+    "dictionary": "passed",
+    "country": "unavailable"
+  },
+  "requiredConfiguration": [
+    "WEBSITE_URL",
+    "CHANNEL_LINK or CHANNEL_JID",
+    "persistent disk or DATABASE_URL",
+    "long-running Node 22 host"
+  ],
+  "limitations": [
+    "Live WhatsApp pairing and command delivery remain unverified.",
+    "24/7 operation requires an always-on host; WhatsApp can disconnect or revoke sessions.",
+    "Remote AI, social downloads and other external services are not fully live-tested and may require keys or change their APIs.",
+    "Spam, flooding, mass removal and cross-user shutdown commands are intentionally disabled.",
+    "Country service is currently unavailable.",
+    "Bot identity is locked against ordinary command-based changes, not modification of the downloaded source."
+  ]
+}
