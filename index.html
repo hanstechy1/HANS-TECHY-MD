@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HANS TECHY  MD — Pair</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#05080f;color:#e6edf6;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+.card{width:100%;max-width:420px;background:#0c1220;border:1px solid #1d2838;border-radius:20px;padding:28px}
+h1{font-size:26px;font-weight:900;letter-spacing:1px;text-align:center}
+.sub{color:#8a9bb3;text-align:center;font-size:14px;margin-top:6px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:20px 0}
+.stat{background:#070b14;border:1px solid #1d2838;border-radius:12px;padding:10px;text-align:center}
+.stat b{display:block;font-size:18px;color:#25d366}
+.stat span{font-size:11px;color:#8a9bb3;text-transform:uppercase}
+label{display:block;font-size:12px;font-weight:700;color:#b6c3d6;text-transform:uppercase;margin-bottom:8px}
+input{width:100%;padding:14px;border-radius:12px;border:1px solid #2a3850;background:#070b14;color:#fff;font-size:16px;font-family:monospace}
+input:focus{outline:2px solid #25d366;border-color:transparent}
+button{width:100%;margin-top:14px;padding:14px;border:0;border-radius:12px;background:#25d366;color:#04120a;font-weight:800;font-size:15px;cursor:pointer}
+button:disabled{opacity:.6;cursor:wait}
+.result{display:none;margin-top:20px;background:#070b14;border:1px solid #1d2838;border-radius:14px;padding:18px;text-align:center}
+.code{font-family:monospace;font-size:34px;font-weight:900;letter-spacing:4px;color:#25d366;margin:10px 0;cursor:pointer}
+.steps{font-size:13px;color:#8a9bb3;line-height:1.7;text-align:left}
+.error{display:none;margin-top:14px;padding:12px;border-radius:12px;background:#2a0f12;color:#ff8a8a;font-size:13px;text-align:center}
+.foot{margin-top:24px;padding-top:16px;border-top:1px solid #1d2838;text-align:center;font-size:12px;color:#8a9bb3}
+.foot a{color:#25d366;text-decoration:none}
+</style>
+</head>
+<body>
+<div class="card">
+<h1>HANS TECHY  MD</h1>
+<p class="sub">Multi-user WhatsApp bot • Online 24/7</p>
+<div class="stats">
+<div class="stat"><b id="online">0</b><span>Online</span></div>
+<div class="stat"><b id="plugins">0</b><span>Plugins</span></div>
+<div class="stat"><b id="uptime">-</b><span>Uptime</span></div>
+</div>
+<form id="form">
+<label for="phone">WhatsApp number with country code</label>
+<input id="phone" inputmode="numeric" placeholder="255712345678" required>
+<button id="btn" type="submit">Get Pairing Code</button>
+</form>
+<div class="result" id="result">
+<p class="sub">Your pairing code</p>
+<div class="code" id="code" title="Tap to copy">----</div>
+<div class="steps">1. Open WhatsApp on your phone<br>2. Tap Settings → Linked devices → Link a device<br>3. Tap “Link with phone number instead”<br>4. Enter the code above</div>
+</div>
+<div class="error" id="error"></div>
+<div class="foot"><b>Powered by HANS TECHY</b><br><a id="site" href="#" target="_blank" rel="noopener"></a> <a id="channel" href="#" target="_blank" rel="noopener"></a></div>
+</div>
+<script>
+const $ = (id) => document.getElementById(id);
+async function stats() {
+  try {
+    const r = await fetch("/api/status");
+    const d = await r.json();
+    $("online").textContent = d.online;
+    $("plugins").textContent = d.plugins;
+    $("uptime").textContent = d.uptime.split(" ").slice(0, 2).join(" ");
+    if (d.website) { $("site").href = d.website; $("site").textContent = "Website"; }
+    if (d.channel) { $("channel").href = d.channel; $("channel").textContent = "• Channel"; }
+  } catch {}
+}
+stats();
+setInterval(stats, 30000);
+$("code").onclick = () => navigator.clipboard?.writeText($("code").textContent.replace(/-/g, ""));
+$("form").onsubmit = async (e) => {
+  e.preventDefault();
+  $("error").style.display = "none";
+  $("result").style.display = "none";
+  $("btn").disabled = true;
+  $("btn").textContent = "Requesting code...";
+  try {
+    const r = await fetch("/api/pair", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ number: $("phone").value.replace(/\D/g, "") }) });
+    const d = await r.json();
+    if (d.success && d.code) { $("code").textContent = d.code; $("result").style.display = "block"; }
+    else if (d.success) { $("error").textContent = d.message; $("error").style.display = "block"; }
+    else { $("error").textContent = d.error || "Failed to get code."; $("error").style.display = "block"; }
+  } catch (err) {
+    $("error").textContent = "Network error. Try again.";
+    $("error").style.display = "block";
+  } finally {
+    $("btn").disabled = false;
+    $("btn").textContent = "Get Pairing Code";
+  }
+};
+</script>
+</body>
+</html>
